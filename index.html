@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LedgerFlow — Merchant settlement and reconciliation engine</title>
+<meta name="description" content="LedgerFlow is a merchant settlement and reconciliation engine built with Java 17, Spring Boot and PostgreSQL: balanced double-entry ledger, idempotent payments, deterministic settlement and CSV reconciliation.">
+<link rel="canonical" href="https://adharsh0713.github.io/ledgerflow-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LedgerFlow">
+<meta property="og:title" content="LedgerFlow — Merchant settlement and reconciliation engine">
+<meta property="og:description" content="Simulated payments on a balanced double-entry ledger. Java 17 · Spring Boot · PostgreSQL. Open the live demo.">
+<meta property="og:url" content="https://adharsh0713.github.io/ledgerflow-preview/">
+<meta property="og:image" content="https://adharsh0713.github.io/ledgerflow-preview/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LedgerFlow — merchant settlement and reconciliation. One capture, balanced: debit processor receivable 1,000.00, credit merchant payable 980.00, credit fee revenue 20.00.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LedgerFlow — Merchant settlement and reconciliation engine">
+<meta name="twitter:description" content="Simulated payments on a balanced double-entry ledger. Java 17 · Spring Boot · PostgreSQL. Open the live demo.">
+<meta name="twitter:image" content="https://adharsh0713.github.io/ledgerflow-preview/og-image.png">
+<meta name="twitter:image:alt" content="LedgerFlow — merchant settlement and reconciliation, with a balanced journal entry.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23075e43'/%3E%3Crect x='16' y='14' width='10' height='26' rx='5' fill='%23faf6ee'/%3E%3Crect x='38' y='14' width='10' height='26' rx='5' fill='%23faf6ee'/%3E%3Crect x='16' y='46' width='32' height='5' rx='2.5' fill='%23d9a441'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf6ee; --surface:#fffdf8; --surface-2:#f3ecdc;
+    --ink:#211c11; --muted:#5c5340; --line:#e0d4bc;
+    --green:#075e43; --green-dark:#054a34; --green-soft:#e2f0e8;
+    --brass:#8a6108; --brass-bright:#d9a441;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+  a{color:var(--green);text-underline-offset:3px}
+  a:focus-visible,.btn:focus-visible{outline:3px solid var(--brass-bright);outline-offset:3px;border-radius:6px}
+  .mono{font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  header{border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+  .mark{width:40px;height:40px;border-radius:10px;background:var(--green);display:flex;align-items:center;justify-content:center;gap:5px;flex:none}
+  .mark i{width:6px;height:16px;border-radius:3px;background:var(--paper);display:block}
+  .brand b{font-size:20px;font-weight:800;letter-spacing:-.02em;display:block;line-height:1.15}
+  .brand span{font-size:13px;color:var(--muted);display:block;line-height:1.3}
+  .bar nav{display:flex;gap:22px;font-size:15px;font-weight:600}
+  .bar nav a{color:var(--muted);text-decoration:none}
+  .bar nav a:hover{color:var(--green)}
+
+  .hero{padding:72px 0 56px;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+  .eyebrow{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin:0 0 16px}
+  h1{font-size:clamp(38px,5.4vw,58px);line-height:1.08;letter-spacing:-.025em;margin:0 0 20px;font-weight:800}
+  h1 .accent{color:var(--green)}
+  .lede{font-size:19px;color:var(--muted);margin:0 0 30px;max-width:34em}
+  .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:9px;background:var(--green);color:#fff;font-weight:700;
+       font-size:16px;text-decoration:none;padding:14px 26px;border-radius:10px;border:1px solid var(--green)}
+  .btn:hover{background:var(--green-dark)}
+  .btn.secondary{background:transparent;color:var(--green)}
+  .btn.secondary:hover{background:var(--green-soft)}
+  .stack{margin:26px 0 0;font-size:14px;color:var(--muted)}
+  .stack .mono{color:var(--ink);font-weight:600}
+
+  .journal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+           padding:24px 26px;box-shadow:0 10px 30px rgba(84,66,20,.08)}
+  .journal h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 18px;font-weight:800}
+  .jrow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);
+        font-size:15px;align-items:baseline}
+  .jrow:first-of-type{border-top:none}
+  .jrow .side{font-weight:800;color:var(--green)}
+  .jrow .amt{font-family:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600;text-align:right}
+  .jhead{display:grid;grid-template-columns:34px 1fr auto;gap:10px;font-size:12px;color:var(--muted);
+         text-transform:uppercase;letter-spacing:.08em;padding-bottom:6px}
+  .jhead .amt{text-align:right}
+  .balanced{border-top:2px solid var(--brass-bright);margin-top:6px;padding-top:14px;color:var(--green);
+            font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .journal p{margin:10px 0 0;font-size:14px;color:var(--muted)}
+
+  .proof{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
+  .proof .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .proof div{padding:26px 20px;border-left:1px solid var(--line)}
+  .proof div:first-child{border-left:none;padding-left:0}
+  .proof strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--green)}
+  .proof span{font-size:14px;color:var(--muted);line-height:1.45;display:block;margin-top:2px}
+
+  section.block{padding:64px 0 8px}
+  h2.section{font-size:30px;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+  .section-lede{color:var(--muted);margin:0 0 34px;max-width:44em}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:800}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  .card .tag{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:block;margin-bottom:12px}
+
+  figure{margin:0}
+  .shot{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface);
+        box-shadow:0 14px 36px rgba(84,66,20,.10)}
+  .shot img{display:block;width:100%;height:auto}
+  figcaption{font-size:14px;color:var(--muted);margin-top:14px}
+
+  .note{background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--brass-bright);
+        border-radius:10px;padding:22px 26px;margin:56px 0 0}
+  .note h2{font-size:17px;margin:0 0 8px;font-weight:800}
+  .note p{margin:0;color:var(--muted);font-size:15px}
+  .note p + p{margin-top:8px}
+
+  .cta{padding:64px 0 72px;text-align:center}
+  .cta h2{font-size:32px;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+  .cta p{color:var(--muted);margin:0 auto 28px;max-width:36em}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px;color:var(--muted)}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr;padding:48px 0 40px;gap:36px}
+    .features{grid-template-columns:1fr 1fr}
+    .proof .wrap{grid-template-columns:1fr 1fr}
+    .proof div{border-left:none;padding:20px 16px 20px 0}
+    .bar nav{display:none}
+  }
+  @media (max-width:540px){
+    .features{grid-template-columns:1fr}
+    .proof .wrap{grid-template-columns:1fr}
+    .proof div{padding:16px 0;border-top:1px solid var(--line)}
+    .proof div:first-child{border-top:none}
+    body{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="LedgerFlow home">
+      <span class="mark" aria-hidden="true"><i></i><i></i></span>
+      <span><b>LedgerFlow</b><span>Settlement and reconciliation</span></span>
+    </a>
+    <nav aria-label="Page">
+      <a href="#features">What it does</a>
+      <a href="#console">Console</a>
+      <a href="https://ledgerflow.antideploy.app/">Live demo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">Merchant settlement &amp; reconciliation engine</p>
+      <h1>Every payment, <span class="accent">balanced to the paise.</span></h1>
+      <p class="lede">LedgerFlow runs the money side of a payment platform end to end — payment lifecycle,
+        a balanced double-entry ledger, deterministic settlement batches, and statement reconciliation
+        with an exception queue — as a working simulator you can sign in to.</p>
+      <div class="actions">
+        <a class="btn" href="https://ledgerflow.antideploy.app/">Open live demo
+          <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn secondary" href="#features">How it works</a>
+      </div>
+      <p class="stack">Built with <span class="mono">Java 17</span> · <span class="mono">Spring Boot</span> ·
+        <span class="mono">PostgreSQL</span> · money in integer paise, fee fixed at 2%</p>
+    </div>
+
+    <div class="journal" aria-label="Example balanced journal entry for one captured payment">
+      <h2>One capture, balanced</h2>
+      <div class="jhead" aria-hidden="true"><span></span><span>Account</span><span class="amt">Amount (₹)</span></div>
+      <div class="jrow"><span class="side">Dr</span><span>Processor receivable</span><span class="amt">1,000.00</span></div>
+      <div class="jrow"><span class="side">Cr</span><span>Merchant payable</span><span class="amt">980.00</span></div>
+      <div class="jrow"><span class="side">Cr</span><span>Fee revenue at 2%</span><span class="amt">20.00</span></div>
+      <div class="balanced"><span>Balanced · debits = credits</span><span class="mono">₹1,000.00</span></div>
+      <p>Entries balance or they do not post. Refunds, voids and payouts follow the same rule.</p>
+    </div>
+  </div>
+
+  <div class="proof">
+    <div class="wrap">
+      <div><strong>378</strong><span>automated tests green on CI — 335 unit + 43 integration on real PostgreSQL</span></div>
+      <div><strong>10,000</strong><span>statement rows reconciled in a median 3.80 s, down from ~8 minutes</span></div>
+      <div><strong>231 ms</strong><span>p95 for create + authorize + capture, k6 at 10 concurrent users</span></div>
+      <div><strong>0</strong><span>floating-point money — every amount is integer paise</span></div>
+    </div>
+  </div>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <h2 class="section">What it does</h2>
+      <p class="section-lede">The unglamorous machinery behind “the merchant got paid” — modelled with the
+        invariants a real settlement system lives by.</p>
+      <div class="features">
+        <div class="card">
+          <span class="tag">Ledger</span>
+          <h3>Balanced double-entry ledger</h3>
+          <p>Every capture, refund and payout posts a journal entry whose debits equal its credits,
+             enforced in the database. Posted entries are immutable.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Payments</span>
+          <h3>Idempotent payment lifecycle</h3>
+          <p>Create, authorize, capture, void and refund with merchant-scoped idempotency keys.
+             A retried request replays the stored response instead of charging twice.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Settlement</span>
+          <h3>Deterministic settlement</h3>
+          <p>Preview a batch before building it: gross, 2% fee, refunds and net payable.
+             “Completed” never pretends to mean “paid out” — payout is its own step.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Reconciliation</span>
+          <h3>CSV statement reconciliation</h3>
+          <p>Import a processor statement and match it against payments deterministically.
+             Mismatches land in an exception queue with a full resolution lifecycle.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Isolation</span>
+          <h3>Tenant isolation, defence in depth</h3>
+          <p>Role-based access for operator, auditor and merchant views, merchant-scoped queries,
+             and PostgreSQL row-level security underneath the application checks.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Delivery</span>
+          <h3>CI green, deploy gated</h3>
+          <p>GitHub Actions runs the full suite, a Docker build and a secret scan on every push.
+             Deploys are manual, typed-confirmation only — nothing ships by accident.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="console">
+    <div class="wrap">
+      <h2 class="section">The operator console</h2>
+      <p class="section-lede">Server-side totals, a work queue of what needs attention, and honest labels —
+         a captured payment is not settled, and a completed settlement is not a payout.</p>
+      <figure>
+        <div class="shot">
+          <img src="console-overview.jpg" width="1150" height="1039" loading="lazy"
+               alt="LedgerFlow operator console overview: open exceptions, payments ready to settle, merchant payable balance, payments by state, and latest payments, with a grouped Operate / Money / Govern sidebar.">
+        </div>
+        <figcaption>Operator overview with synthetic demo data. Auditor and merchant roles see scoped,
+          read-only versions of the same console.</figcaption>
+      </figure>
+
+      <div class="note">
+        <h2>Before you click</h2>
+        <p>LedgerFlow is a <strong>simulator with synthetic data</strong> — no real money moves, and it is not a
+           payment gateway or a bank. Demo logins for the operator, auditor and merchant roles are listed
+           on the login page.</p>
+        <p>The demo runs on a free tier, so the first load after a quiet period can take
+           <strong>20–60 seconds</strong> while it wakes up. That pause is expected, not a failure.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap cta">
+    <h2>See it settle something.</h2>
+    <p>Sign in as the operator, preview a settlement batch, then import a statement and work the
+       exceptions it raises.</p>
+    <a class="btn" href="https://ledgerflow.antideploy.app/">Open live demo <span aria-hidden="true">&rarr;</span></a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>LedgerFlow — built by Adharsh Baswaraj.</span>
+    <span>Java 17 · Spring Boot · PostgreSQL · <a href="https://ledgerflow.antideploy.app/">ledgerflow.antideploy.app</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
